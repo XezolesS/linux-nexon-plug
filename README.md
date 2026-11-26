@@ -21,7 +21,7 @@ Linux 환경에서 넥슨플러그 실행에 편의를 주는 Bash 스크립트�
 - `bash`
 - `wine`
 - `umu-launcher`
-- `steam`, Proton 실행 용도
+- `steam`, Proton 실행용
 
 ## Wine Prefix 레이아웃
 
@@ -32,7 +32,9 @@ PREFIX_PATH/
 └── pfx/     -> .
 ```
 
-다음 명령어로 symlink를 생성할 수 있습니다. (`$PREFIX_PATH`는 wine prefix의 경로)
+`nexon-plug.sh install` 실행시 자동으로 해당 symlink를 추가합니다.
+
+또는, 다음 명령어로 symlink를 직접 생성할 수 있습니다. (`$PREFIX_PATH`는 wine prefix의 경로)
 
 ```bash
 ln -s "." "$PREFIX_PATH/pfx"

@@ -1,0 +1,358 @@
+#! /usr/bin/env bash
+
+set -e
+
+SCRIPT_NAME="$(basename "$0")"
+
+readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
+
+COMMAND:
+  run                 Run Nexon Plug.
+  install             Install Nexon Plug from an installer.
+  setup-desktop       Setup a desktop entry."
+readonly HELP_RUN="Usage: ./$SCRIPT_NAME run [OPTION] PREFIX_PATH
+
+THEME:
+  Run Nexon Plug using umu-launcher.
+
+PREFIX_PATH           Wine prefix path which has Nexon Plug installed.
+
+[OPTIONS]:
+  -p, --proton        Proton version, or path.
+  -h, --help          Show this help."
+readonly HELP_INSTALL="Usage: .$SCRIPT_NAME install SETUP_EXE_PATH INSTALL_PATH"
+
+readonly STEAM_ROOT_CANDIDATES=(
+  "$HOME/.steam/steam"
+  "$HOME/.steam/root"
+  "$HOME/.local/share/Steam"
+  "$XDG_DATA_HOME/Steam"
+  "$HOME/Steam"
+
+  # Flatpak
+  "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"
+  "$HOME/.var/app/com.valvesoftware.Steam/.steam/steam"
+  "$HOME/.var/app/com.valvesoftware.Steam/data/Steam"
+
+  # Snap
+  "$HOME/snap/steam/common/.local/share/Steam"
+  "$HOME/.snap/data/steam/common/.local/share/Steam"
+
+  "/usr/local/games/steam"
+  "/usr/local/share/Steam"
+)
+
+readonly XDG_APPLICATIONS="$HOME/.local/share/applications"
+
+# Global variables
+STEAM_ROOT=
+STEAM_LIBRARIES=()
+COMPAT_DATA_PATH=
+WINEPREFIX_PATH=
+PROTONS=()
+PROTON_PATH=
+RUN_WITH_WINE=0
+
+__INIT__=0
+
+# General utilities
+print_info() {
+  >&2 echo -e "\033[0;36m[INFO]\033[0m $1"
+}
+
+print_success() {
+  >&2 echo -e "\033[0;32m[SUCCESS]\033[0m $1"
+}
+
+print_error() {
+  >&2 echo -e "\033[0;31m[ERROR]\033[0m $1"
+}
+
+win_path() {
+  local drive="$1"
+  local path="$2"
+  printf "%s:%s" "$drive" "${path//\//\\}"
+}
+
+expand_path() {
+  local path="$1"
+  path="${path/#\~/$HOME}"
+  path="${path/#\./$PWD}"
+  printf "%s" "${path}"
+}
+
+# Path discovery utilities
+search_steam_root() {
+  for steam in "${STEAM_ROOT_CANDIDATES[@]}"; do
+    if [[ -d "$steam" ]] && [[ -r "$steam" ]]; then
+      STEAM_ROOT="$steam"
+      print_success "Found a Steam: $STEAM_ROOT"
+      return 0
+    fi
+  done
+
+  print_error "Cannot find installed Steam."
+  return 1
+}
+
+search_steam_libraries() {
+  if [[ -z "$STEAM_ROOT" ]]; then
+    print_error "Cannot find installed Steam."
+    return 1
+  fi
+
+  print_info "Searching for Steam Libraries..."
+
+  STEAM_LIB_VDF="$STEAM_ROOT/config/libraryfolders.vdf"
+  steam_lib_list=$(
+    awk -v appid="$APPID" '
+/^[[:space:]]*"path"[[:space:]]/ {
+    sub(/^[[:space:]]*"path"[[:space:]]*"/, "")
+    sub(/"[[:space:]]*$/, "")
+    print
+  }
+  ' "$STEAM_LIB_VDF"
+  )
+  mapfile -t STEAM_LIBRARIES < <(printf "%s" "$steam_lib_list")
+
+  if [[ "${#STEAM_LIBRARIES[@]}" -ne 0 ]]; then
+    print_success "Found ${#STEAM_LIBRARIES[@]} Steam Library:"
+    for sl in "${STEAM_LIBRARIES[@]}"; do
+      echo "  - $sl"
+    done
+  else
+    print_error "Cannot find any steam library!"
+    return 1
+  fi
+}
+
+search_protons() {
+  print_info "Searching for Protons..."
+
+  for sl in "${STEAM_LIBRARIES[@]}"; do
+    for dir in "$sl"/steamapps/common/*; do
+      [[ -d "$dir" ]] || continue
+      [[ -e "$dir/proton" ]] && PROTONS+=("$dir")
+    done
+  done
+
+  for dir in "$STEAM_ROOT"/compatibilitytools.d/*; do
+    [[ -d "$dir" ]] || continue
+    [[ -e "$dir/proton" ]] && PROTONS+=("$dir")
+  done
+
+  if [[ "${#PROTONS[@]}" -ne 0 ]]; then
+    print_success "Found ${#PROTONS[@]} Protons:"
+    for p in "${PROTONS[@]}"; do
+      echo "  - $p"
+    done
+  else
+    print_error "Cannot find any Proton installed!"
+    return 1
+  fi
+}
+
+# launch options utilities
+init_app() {
+  if [[ -z "$__INIT__" ]]; then
+    return 0
+  fi
+
+  if search_steam_root; then
+    search_steam_libraries || return 1
+  fi
+
+  __INIT__=1
+}
+
+select_proton() {
+  if ((${#PROTONS[@]} == 0)); then
+    search_protons || return 1
+  fi
+
+  # accept argument as path or name.
+  local ARG_PROTON="$1"
+
+  if [[ -n "$ARG_PROTON" ]]; then
+    if [[ -d "$ARG_PROTON" ]]; then
+      [[ -e "$ARG_PROTON/proton" ]] && PROTON_PATH="$ARG_PROTON"
+    else
+      for p in "${PROTONS[@]}"; do
+        echo "$p"
+        if [[ "$ARG_PROTON" == "$(basename "$p")" ]]; then
+          PROTON_PATH="$p"
+          break
+        fi
+      done
+    fi
+  fi
+
+  # setup PROTON_BIN
+  if [[ -z "$PROTON_PATH" ]]; then
+    [[ -n "$ARG_PROTON" ]] && print_error "'$ARG_PROTON' not found."
+    printf "\nList of Protons:\n"
+    for i in "${!PROTONS[@]}"; do
+      printf "  %d) \033[0;33m%s\033[0m\n" "$((i + 1))" "$(basename "${PROTONS[$i]}")"
+    done
+    printf "\n"
+
+    while true; do
+      read -r -p "Select proton version. [1-${#PROTONS[@]}]: " select
+
+      if ((1 <= select)) && ((select <= "${#PROTONS[@]}")); then
+        PROTON_PATH="${PROTONS[$((select - 1))]}"
+        break
+      fi
+    done
+  fi
+}
+
+# commands
+run() {
+  OPTS=$(
+    getopt \
+      -o p:,h \
+      -l proton,help \
+      -n "run" -- "$@"
+  )
+  eval set -- "$OPTS"
+
+  ARG_PROTON=""
+
+  while true; do
+    case "$1" in
+    -p | --proton)
+      ARG_PROTON="$2"
+      shift 2
+      ;;
+    -h | --help)
+      echo "$HELP_RUN"
+      exit 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    esac
+  done
+
+  if ! which umu-run &>/dev/null; then
+    print_error "'umu-launcher' is not installed! Please install it first."
+    exit 1
+  fi
+
+  if [[ -z "${1:-}" ]]; then
+    print_error "Game prefix path is not given."
+    exit 1
+  else
+    if [[ ! -d "$1" ]]; then
+      print_error "Game prefix path must be the directory."
+      exit 1
+    fi
+
+    COMPAT_DATA_PATH="$(expand_path "$1")"
+    WINEPREFIX_PATH="$COMPAT_DATA_PATH/pfx"
+  fi
+
+  init_app || exit 1
+
+  if ((RUN_WITH_WINE != 1)); then
+    select_proton "$ARG_PROTON" || exit 1
+  fi
+
+  export STEAM_COMPAT_CLIENT_INSTALL_PATH="$STEAM_ROOT"
+  export STEAM_COMPAT_DATA_PATH="$COMPAT_DATA_PATH"
+  export WINEPREFIX="$WINEPREFIX_PATH"
+  export PROTONPATH="$PROTON_PATH"
+
+  # Add .desktop file for a protocol handler
+  # ngm://
+  printf "%s\n" \
+    "[Desktop Entry]" \
+    "Type=Application" \
+    "Name=Nexon Game Manager" \
+    "MimeType=x-scheme-handler/ngm;" \
+    "Exec=env \"STEAM_COMPAT_CLIENT_INSTALL_PATH=$STEAM_COMPAT_CLIENT_INSTALL_PATH\" \"STEAM_COMPAT_DATA_PATH=$STEAM_COMPAT_DATA_PATH\" \"WINEPREFIX=$WINEPREFIX\" \"$PROTONPATH/proton\" run %u" \
+    "NoDisplay=true" \
+    "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-ngm.desktop"
+
+  # nexonplug://
+  printf "%s\n" \
+    "[Desktop Entry]" \
+    "Type=Application" \
+    "Name=NexonPlug" \
+    "MimeType=x-scheme-handler/nexonplug;" \
+    "Exec=env \"STEAM_COMPAT_CLIENT_INSTALL_PATH=$STEAM_COMPAT_CLIENT_INSTALL_PATH\" \"STEAM_COMPAT_DATA_PATH=$STEAM_COMPAT_DATA_PATH\" \"WINEPREFIX=$WINEPREFIX\" \"$PROTONPATH/proton\" run %u" \
+    "NoDisplay=true" \
+    "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-nexonplug.desktop"
+
+  update-desktop-database
+  xdg-mime default proton-protocol-ngm.desktop x-scheme-handler/ngm
+  xdg-mime default proton-protocol-nexonplug.desktop x-scheme-handler/nexonplug
+
+  umu-run "C:\\ProgramData\\Nexon\\NGM\\NGM.exe" "ngm://launch/" "-mode:pluglaunch" -SkipBuildPatchPrereq
+}
+
+install() {
+  if [[ -z "${1:-}" ]]; then
+    print_error "Please provide a Nexon Plug installer executable. (Install_NGM.exe or Setup.exe)"
+    print_info "You can download it from https://platform.nexon.com/ngm/html/pop_ngm_agreement.html"
+    echo "$HELP_INSTALL"
+    exit 1
+  fi
+
+  if [[ -z "${2:-}" ]]; then
+    print_error "Please provide an installation path."
+    echo "$HELP_INSTALL"
+    exit 1
+  fi
+
+  local p_exe
+  p_exe="$(expand_path "$1")"
+
+  local p_install
+  p_install="$(expand_path "$2")"
+
+  if [[ -f "$p_exe" ]] && [[ "$p_exe" =~ \.exe ]]; then
+    if [[ ! -d "$p_install" ]] || [[ ! -d "$p_install/drive_c" ]]; then
+      read -r -p "Create a wine prefix at: '$p_install'? [Y/n] " confirm
+      if [[ "${confirm,,}" == "n" ]]; then
+        print_info "Installation canceled."
+        exit 0
+      fi
+
+      env "WINEPREFIX=$p_install" wine "wineboot"
+      ln -s "." "$p_install/pfx" # for proton support
+
+      # Create a simlink under ~/.local/share/wineprefixes for a wine tricks
+      read -r -p "Create a symlink at: '~/.local/share/wineprefixes/$(basename "$p_install")'? [Y/n] " confirm
+      if [[ "${confirm,,}" != "n" ]]; then
+        ln -s "$p_install" "$HOME/.local/share/wineprefixes/$(basename "$p_install")"
+      fi
+    fi
+
+    env "WINEPREFIX=$p_install" wine "$p_exe" "/install"
+  else
+    print_error "\033[0;36m$1\033[0m is not an executable."
+    exit 1
+  fi
+}
+
+case "$1" in
+run)
+  shift
+  run "$@"
+  ;;
+install)
+  shift
+  install "$@"
+  ;;
+setup-desktop)
+  shift
+  setup-desktop "$@"
+  ;;
+*)
+  echo "$HELP_MAIN"
+  exit 0
+  ;;
+esac

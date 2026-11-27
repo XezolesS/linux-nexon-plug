@@ -293,7 +293,7 @@ run() {
     "NoDisplay=true" \
     "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-nexonplug.desktop"
 
-  update-desktop-database
+  update-desktop-database "$XDG_APPLICATIONS"
   xdg-mime default proton-protocol-ngm.desktop x-scheme-handler/ngm
   xdg-mime default proton-protocol-nexonplug.desktop x-scheme-handler/nexonplug
 

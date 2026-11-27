@@ -6,28 +6,32 @@ SCRIPT_NAME="$(basename "$0")"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
-COMMAND:
-  run                 Run Nexon Plug.
-  install             Install Nexon Plug from an installer.
-  setup-desktop       Setup a desktop entry."
+  COMMAND:
+    run                 Run Nexon Plug.
+    install             Install Nexon Plug from an installer.
+    setup-desktop       Setup a desktop entry."
 readonly HELP_RUN="Usage: ./$SCRIPT_NAME run [OPTION] PREFIX_PATH
 
-THEME:
   Run Nexon Plug using umu-launcher.
 
-PREFIX_PATH           Wine prefix path which has Nexon Plug installed.
+  PREFIX_PATH           Wine prefix path which has Nexon Plug installed.
 
-[OPTIONS]:
-  -p, --proton        Proton version, or path.
-  -h, --help          Show this help."
-readonly HELP_INSTALL="Usage: .$SCRIPT_NAME install SETUP_EXE_PATH INSTALL_PATH"
-readonly HELP_SETUP_DESKTOP="Usage: .$SCRIPT_NAME setup-desktop PROTON WINEPREFIX_PATH
+  [OPTIONS]:
+    -p, --proton        Proton version name, or a directory where 'proton' bin lives.
+    -h, --help          Show this help."
+readonly HELP_INSTALL="Usage: .$SCRIPT_NAME install SETUP_EXE_PATH INSTALL_PATH
 
-PROTON:
-  Proton version name, or a directory where 'proton' bin lives.
+  Install a Nexon Plug.
 
-WINEPREFIX_PATH:
-  Wine prefix path."
+  SETUP_EXE_PATH        Path of the .exe installer.
+  INSTALL_PATH          Path of the wine prefix where Nexon Plug to be installed.
+                        It creates a new prefix if the path is not a wine prefix."
+readonly HELP_SETUP_DESKTOP="Usage: .$SCRIPT_NAME setup-desktop PROTON PREFIX_PATH
+
+  Create a desktop entry.
+
+  PROTON                Proton version name, or a directory where 'proton' bin lives.
+  PREFIX_PATH           Wine prefix path which has Nexon Plug installed."
 
 readonly STEAM_ROOT_CANDIDATES=(
   "$HOME/.steam/steam"
@@ -301,8 +305,8 @@ run() {
 
 install() {
   if [[ -z "${1:-}" ]]; then
-    print_error "Please provide a Nexon Plug installer executable. (Install_NGM.exe or Setup.exe)"
-    print_info "You can download it from https://platform.nexon.com/ngm/html/pop_ngm_agreement.html"
+    print_error "Please provide a Nexon Plug installer executable. (Install_NGM.exe)"
+    print_info "You can download it from https://platform.nexon.com/NGM/Bin/Install_NGM.exe"
     echo "$HELP_INSTALL"
     exit 1
   fi

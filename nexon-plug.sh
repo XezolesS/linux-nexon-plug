@@ -21,6 +21,13 @@ PREFIX_PATH           Wine prefix path which has Nexon Plug installed.
   -p, --proton        Proton version, or path.
   -h, --help          Show this help."
 readonly HELP_INSTALL="Usage: .$SCRIPT_NAME install SETUP_EXE_PATH INSTALL_PATH"
+readonly HELP_SETUP_DESKTOP="Usage: .$SCRIPT_NAME setup-desktop PROTON WINEPREFIX_PATH
+
+PROTON:
+  Proton version name, or a directory where 'proton' bin lives.
+
+WINEPREFIX_PATH:
+  Wine prefix path."
 
 readonly STEAM_ROOT_CANDIDATES=(
   "$HOME/.steam/steam"
@@ -51,7 +58,6 @@ COMPAT_DATA_PATH=
 WINEPREFIX_PATH=
 PROTONS=()
 PROTON_PATH=
-RUN_WITH_WINE=0
 
 __INIT__=0
 
@@ -255,15 +261,12 @@ run() {
   fi
 
   init_app || exit 1
+  select_proton "$ARG_PROTON" || exit 1
 
-  if ((RUN_WITH_WINE != 1)); then
-    select_proton "$ARG_PROTON" || exit 1
-  fi
-
-  export STEAM_COMPAT_CLIENT_INSTALL_PATH="$STEAM_ROOT"
-  export STEAM_COMPAT_DATA_PATH="$COMPAT_DATA_PATH"
-  export WINEPREFIX="$WINEPREFIX_PATH"
-  export PROTONPATH="$PROTON_PATH"
+  local stmroot="$STEAM_ROOT"
+  local stmcmpt="$COMPAT_DATA_PATH"
+  local winepfx="$WINEPREFIX_PATH"
+  local prtpath="$PROTON_PATH"
 
   # Add .desktop file for a protocol handler
   # ngm://
@@ -272,7 +275,7 @@ run() {
     "Type=Application" \
     "Name=Nexon Game Manager" \
     "MimeType=x-scheme-handler/ngm;" \
-    "Exec=env \"STEAM_COMPAT_CLIENT_INSTALL_PATH=$STEAM_COMPAT_CLIENT_INSTALL_PATH\" \"STEAM_COMPAT_DATA_PATH=$STEAM_COMPAT_DATA_PATH\" \"WINEPREFIX=$WINEPREFIX\" \"$PROTONPATH/proton\" run %u" \
+    "Exec=env \"STEAM_COMPAT_CLIENT_INSTALL_PATH=$stmroot\" \"STEAM_COMPAT_DATA_PATH=$stmcmpt\" \"WINEPREFIX=$winepfx\" \"$prtpath/proton\" run %u" \
     "NoDisplay=true" \
     "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-ngm.desktop"
 
@@ -282,7 +285,7 @@ run() {
     "Type=Application" \
     "Name=NexonPlug" \
     "MimeType=x-scheme-handler/nexonplug;" \
-    "Exec=env \"STEAM_COMPAT_CLIENT_INSTALL_PATH=$STEAM_COMPAT_CLIENT_INSTALL_PATH\" \"STEAM_COMPAT_DATA_PATH=$STEAM_COMPAT_DATA_PATH\" \"WINEPREFIX=$WINEPREFIX\" \"$PROTONPATH/proton\" run %u" \
+    "Exec=env \"STEAM_COMPAT_CLIENT_INSTALL_PATH=$stmroot\" \"STEAM_COMPAT_DATA_PATH=$stmcmpt\" \"WINEPREFIX=$winepfx\" \"$prtpath/proton\" run %u" \
     "NoDisplay=true" \
     "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-nexonplug.desktop"
 
@@ -290,7 +293,10 @@ run() {
   xdg-mime default proton-protocol-ngm.desktop x-scheme-handler/ngm
   xdg-mime default proton-protocol-nexonplug.desktop x-scheme-handler/nexonplug
 
-  umu-run "C:\\ProgramData\\Nexon\\NGM\\NGM.exe" "ngm://launch/" "-mode:pluglaunch" -SkipBuildPatchPrereq
+  env \
+    "WINEPREFIX=$winepfx" \
+    "PROTONPATH=$prtpath" \
+    umu-run "C:\\ProgramData\\Nexon\\NGM\\NGM.exe" "ngm://launch/" "-mode:pluglaunch" -SkipBuildPatchPrereq
 }
 
 install() {
@@ -336,6 +342,56 @@ install() {
     print_error "\033[0;36m$1\033[0m is not an executable."
     exit 1
   fi
+}
+
+setup-desktop() {
+  init_app || exit 1
+
+  if [[ -z "${1:-}" ]]; then
+    print_error "Proton is not given."
+    echo "$HELP_SETUP_DESKTOP"
+    exit 1
+  else
+    select_proton "$1" || exit 1
+  fi
+
+  if [[ -z "${2:-}" ]]; then
+    print_error "Game prefix path is not given."
+    echo "$HELP_SETUP_DESKTOP"
+    exit 1
+  else
+    if [[ ! -d "$2" ]]; then
+      print_error "Game prefix path must be the directory."
+      exit 1
+    fi
+
+    COMPAT_DATA_PATH="$(expand_path "$2")"
+    WINEPREFIX_PATH="$COMPAT_DATA_PATH/pfx"
+  fi
+
+  # copy script to ~/.local/bin
+  if [[ ! -d "$HOME/.local/bin" ]]; then
+    mkdir "$HOME/.local/bin"
+  fi
+
+  cp "$(expand_path "${BASH_SOURCE[0]}")" "$HOME/.local/bin/nexon-plug"
+  chmod +x "$HOME/.local/bin/nexon-plug"
+  print_info "Copied script at: $HOME/.local/bin/nexon-plug"
+
+  # write .desktop file
+  printf "%s\n" \
+    "[Desktop Entry]" \
+    "Type=Application" \
+    "Icon=" \
+    "Name=Nexon Plug" \
+    "Comment=Launch Nexon Plug using umu-launcher." \
+    "NoDisplay=false" \
+    "Path=$winepfx" \
+    "Exec=\"$HOME/.local/bin/nexon-plug\" run -p \"$PROTON_PATH\" \"$WINEPREFIX_PATH\"" \
+    "StartupNotify=true" \
+    "StartupWMClass=nexonplug.exe" \
+    "Terminal=false" >"$XDG_APPLICATIONS/proton-NexonPlug.desktop"
+  print_info "Created desktop entries: $XDG_APPLICATIONS/proton-NexonPlug.desktop"
 }
 
 case "$1" in

@@ -1,5 +1,7 @@
 # Linux Nexon Plug
 
+[![AI:0 ZERO](https://img.shields.io/badge/AI-ZERO-grey?style=flat&logoSize=auto&labelColor=13171f)](https://0rwx.com)
+
 *I assume most of the users are Korean, so docs are written in Korean only.*
 
 Linux 환경에서 넥슨플러그 실행에 편의를 주는 Bash 스크립트입니다.

@@ -14,6 +14,8 @@ Linux 환경에서 넥슨플러그 실행에 편의를 주는 Bash 스크립트�
 - KDE Plasma 6.8.3-1, Wayland
 - DW-Proton 11.0-17
 
+---
+
 해당 게임의 정상 작동을 확인했습니다.
 
 - 아주르 프로밀리아
@@ -22,17 +24,24 @@ Linux 환경에서 넥슨플러그 실행에 편의를 주는 Bash 스크립트�
 
 - `bash`
 - `wine`
-- `umu-launcher`
-- `steam`, Proton 실행용, optional
+- [`umu-launcher`](https://github.com/Open-Wine-Components/umu-launcher)
+- `steam`, Proton 실행시 필요
 
-## 설치시 주의사항
+## 주의사항
 
-최신 인스톨러(`Install_NexonPlug.exe`)는 wine 및 proton으로 실행시 UI가 표시되지 않는 버그가 있습니다.
-(해당 인스톨러는 mshtml.dll로 GUI를 렌더링하는 것으로 보이며, wine의 자체 IE 엔진인 Gecko의 한계로
-GUI가 정상적으로 표시되지 않는 것으로 추정.)
+> [!Warning]
+> 최신 인스톨러(`Install_NexonPlug.exe`)는 wine 및 Proton으로 실행시 UI가 표시되지 않는 버그가 있습니다.
+>
+> 해당 인스톨러는 mshtml.dll(Trident, Internet Explorer 기반 브라우저 엔진)로 GUI를 렌더링하는 것으로 보이며,
+wine의 자체 IE 엔진인 Gecko의 한계로 GUI가 정상적으로 표시되지 않는 것으로 추정중입니다.
+>
+> 따라서, [여기](https://platform.nexon.com/NGM/Bin/Install_NGM.exe)에서 구형 인스톨러를 받아
+> 설치하는 것을 권장합니다. (`Install_NGM.exe`)
 
-따라서, [여기](https://platform.nexon.com/NGM/Bin/Install_NGM.exe)에서 구형 인스톨러를 받아
-설치하는 것을 권장합니다. (`Install_NGM.exe`)
+> [!Note]
+> 넥슨플러그 실행에 다소 시간이 소요됩니다. (스타트업에 약 10초 소요)  
+> 넥슨플러그 로그인 시 OAuth를 사용하여 로그인하는 경우 브라우저에서 "앱으로 돌아가기" 버튼을
+> 클릭하고 4~5초 정도 기다리면 로그인 가능합니다.
 
 ## Wine Prefix 레이아웃
 
@@ -43,7 +52,7 @@ PREFIX_PATH/
 └── pfx/     -> .
 ```
 
-`nexon-plug.sh install` 실행시 자동으로 해당 symlink를 추가합니다.
+`umu-launcher`, 또는 `./nexon-plug.sh install` 실행시 자동으로 해당 symlink를 추가합니다.
 
 또는, 다음 명령어로 symlink를 직접 생성할 수 있습니다. (`$PREFIX_PATH`는 wine prefix의 경로)
 
@@ -53,6 +62,16 @@ ln -s "." "$PREFIX_PATH/pfx"
 
 ## 사용법
 
+### 스크립트 다운로드 (리포지토리 클론)
+
+```bash
+git clone https://github.com/XezolesS/linux-nexon-plug.git
+cd linux-nexon-plug
+./nexon-plug.sh ...
+```
+
+### 스크립트 실행
+
 ```ansi
 ./nexon-plug.sh COMMAND
 COMMAND:
@@ -61,7 +80,7 @@ COMMAND:
   setup-desktop       데스크톱 엔트리 추가."
 ```
 
-### `run`
+#### `run`
 
 ```ansi
 ./nexon-plug.sh run [OPTION] PREFIX_PATH
@@ -75,7 +94,9 @@ COMMAND:
     -h, --help          이 메시지를 표시.
 ```
 
-### `install`
+*설명 추가 예정*
+
+#### `install`
 
 ```ansi
 ./nexon-plug install SETUP_EXE_PATH INSTALL_PATH
@@ -87,7 +108,9 @@ COMMAND:
                         주어진 경로가 wine prefix가 아닐 경우 새로 생성함.
 ```
 
-### `setup-desktop`
+*설명 추가 예정*
+
+#### `setup-desktop`
 
 ```ansi.
 ./nexon-plug setup-desktop PROTON PREFIX_PATH
@@ -98,12 +121,22 @@ COMMAND:
   PREFIX_PATH           넥슨플러그가 설치된 wine prefix의 경로.
 ```
 
-다음과 같은 `proton-NexonPlug.desktop` 파일을 `~/.local/bin/applications` 디렉토리에 작성합니다.
+Application launcher(`krunner`, `rofi`, `tofi`, `dmenu`, `anyrun` 등)에서 실행할 수 있도록
+[XDG Desktop Entry Specification](https://eode.pages.freedesktop.org/xdg-specs/desktop-entry-spec/desktop-entry-spec-latest.html)
+을 따르는 데스크톱 엔트리를 추가합니다
+
+---
+
+##### 상세
+
+1. 스크립트를 `~/.local/bin`에 복사합니다.
+
+1. 다음과 같은 `proton-NexonPlug.desktop` 파일을 `~/.local/bin/applications` 디렉토리에 작성합니다.
 
 ```
 [Desktop Entry]
 Comment=Launch Nexon Plug using umu-launcher.
-Exec=$HOME/.local/bin/nexon-plug run -p '%PROTON%' '%PREFIX_PATH%' 
+Exec=$HOME/.local/bin/nexon-plug run -p '%PROTON%' '%PREFIX_PATH%'
 Icon=
 Name=Nexon Plug
 NoDisplay=false
@@ -113,3 +146,10 @@ StartupWMClass=nexonplug.exe
 Terminal=false
 Type=Application
 ```
+
+---
+
+## TODO
+
+- [ ] `zenity`를 통한 GUI 서포트
+- [ ] NGS, 넥슨플러그 그리드 등 퍼포먼스에 영향을 주는 기능들의 리눅스 환경에서의 영향 진단 및 대처

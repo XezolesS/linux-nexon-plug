@@ -25,7 +25,7 @@ Linux 환경에서 넥슨플러그 실행에 편의를 주는 Bash 스크립트�
 - `bash`
 - `wine`
 - [`umu-launcher`](https://github.com/Open-Wine-Components/umu-launcher)
-- `steam`, Proton 실행시 필요
+- `steam`
 
 ## 주의사항
 
@@ -39,8 +39,9 @@ wine의 자체 IE 엔진인 Gecko의 한계로 GUI가 정상적으로 표시되�
 > 설치하는 것을 권장합니다. (`Install_NGM.exe`)
 
 > [!Note]
-> 넥슨플러그 실행에 다소 시간이 소요됩니다. (스타트업에 약 10초 소요)  
-> 넥슨플러그 로그인 시 OAuth를 사용하여 로그인하는 경우 브라우저에서 "앱으로 돌아가기" 버튼을
+> 넥슨플러그 실행에 다소 시간이 소요됩니다. (스타트업에 약 10초 소요)
+>
+> 넥슨플러그 로그인 시 OAuth를 사용하여 로그인하는 경우, 브라우저에서 "앱으로 돌아가기" 버튼을
 > 클릭하고 4~5초 정도 기다리면 로그인 가능합니다.
 
 ## Wine Prefix 레이아웃
@@ -80,6 +81,8 @@ COMMAND:
   setup-desktop       데스크톱 엔트리 추가."
 ```
 
+---
+
 #### `run`
 
 ```ansi
@@ -94,7 +97,43 @@ COMMAND:
     -h, --help          이 메시지를 표시.
 ```
 
-*설명 추가 예정*
+`umu-launcher`를 통해 넥슨플러그를 실행합니다.
+
+> [!Note]
+> 사용자 임의 환경변수를 사용하고 싶은 경우 다음과 같이 실행할 수 있습니다.
+>
+> ```bash
+> MANGOHUD=1 ./nexon-plug.sh -p Proton-GE\ Latest ~/Games/NexonPlug
+> ```
+>
+> 위 명령어는 [MangoHud](https://github.com/flightlessmango/MangoHud)를 활성화하여
+> Proton-GE Latest로 넥슨플러그를 실행하는 명령어입니다.
+
+##### `run` 상세
+
+1. 브라우저 로그인(OAuth) 문제를 해결하는 desktop 파일을 작성합니다.
+
+- `~/.local/share/applications/proton-protocol-ngm.desktop`
+- `~/.local/share/applications/proton-protocol-nexonplug.desktop`
+
+1. 다음 명령어로 `ngm://` 프로토콜과 `nexonplug://` 프로토콜의 기본 실행 파일을 변경합니다.
+
+```bash
+  update-desktop-database "$XDG_APPLICATIONS"
+  xdg-mime default proton-protocol-ngm.desktop x-scheme-handler/ngm
+  xdg-mime default proton-protocol-nexonplug.desktop x-scheme-handler/nexonplug
+```
+
+1. `umu-run`으로 넥슨플러그를 실행합니다.
+
+```
+  env \
+    "WINEPREFIX=$winepfx" \
+    "PROTONPATH=$prtpath" \
+    umu-run "C:\\ProgramData\\Nexon\\NGM\\NGM.exe" "ngm://launch/" "-mode:pluglaunch" -SkipBuildPatchPrereq
+```
+
+---
 
 #### `install`
 
@@ -108,7 +147,19 @@ COMMAND:
                         주어진 경로가 wine prefix가 아닐 경우 새로 생성함.
 ```
 
-*설명 추가 예정*
+[`Install_NGM.exe`](https://platform.nexon.com/NGM/Bin/Install_NGM.exe)로부터 넥슨플러그를 주어진 wine prefix에 설치합니다.
+이때, wine prefix가 존재하지 않는 경우 새로 생성합니다.
+
+##### `install` 상세
+
+1. 주어진 디렉토리 `INSTALL_PATH`가 wine prefix인지 확인합니다.
+
+1. `INSTALL_PATH`가 wine prefix가 아닌 경우 `env "WINEPREFIX=$INSTALL_PATH" wine "wineboot"`를 통해
+새 wine prefix를 작성합니다.
+
+1. `env "WINEPREFIX=$INSTALL_PATH" wine "$SETUP_EXE_PATH" "/install"`를 실행합니다.
+
+---
 
 #### `setup-desktop`
 
@@ -123,11 +174,9 @@ COMMAND:
 
 Application launcher(`krunner`, `rofi`, `tofi`, `dmenu`, `anyrun` 등)에서 실행할 수 있도록
 [XDG Desktop Entry Specification](https://eode.pages.freedesktop.org/xdg-specs/desktop-entry-spec/desktop-entry-spec-latest.html)
-을 따르는 데스크톱 엔트리를 추가합니다
+을 따르는 데스크톱 엔트리를 추가합니다.
 
----
-
-##### 상세
+##### `setup-desktop` 상세
 
 1. 스크립트를 `~/.local/bin`에 복사합니다.
 

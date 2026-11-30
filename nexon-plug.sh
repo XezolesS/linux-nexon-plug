@@ -279,7 +279,7 @@ run() {
     "Type=Application" \
     "Name=Nexon Game Manager" \
     "MimeType=x-scheme-handler/ngm;" \
-    "Exec=env \"STEAM_COMPAT_CLIENT_INSTALL_PATH=$stmroot\" \"STEAM_COMPAT_DATA_PATH=$stmcmpt\" \"WINEPREFIX=$winepfx\" \"$prtpath/proton\" run %u" \
+    "Exec=env 'STEAM_COMPAT_CLIENT_INSTALL_PATH=$stmroot' 'STEAM_COMPAT_DATA_PATH=$stmcmpt' 'WINEPREFIX=$winepfx' '$prtpath/proton' run %u" \
     "NoDisplay=true" \
     "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-ngm.desktop"
 
@@ -289,7 +289,7 @@ run() {
     "Type=Application" \
     "Name=NexonPlug" \
     "MimeType=x-scheme-handler/nexonplug;" \
-    "Exec=env \"STEAM_COMPAT_CLIENT_INSTALL_PATH=$stmroot\" \"STEAM_COMPAT_DATA_PATH=$stmcmpt\" \"WINEPREFIX=$winepfx\" \"$prtpath/proton\" run %u" \
+    "Exec=env 'STEAM_COMPAT_CLIENT_INSTALL_PATH=$stmroot' 'STEAM_COMPAT_DATA_PATH=$stmcmpt' 'WINEPREFIX=$winepfx' '$prtpath/proton' run %u" \
     "NoDisplay=true" \
     "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-nexonplug.desktop"
 
@@ -300,7 +300,7 @@ run() {
   env \
     "WINEPREFIX=$winepfx" \
     "PROTONPATH=$prtpath" \
-    umu-run "C:\\ProgramData\\Nexon\\NGM\\NGM.exe" "ngm://launch/" "-mode:pluglaunch" -SkipBuildPatchPrereq
+    umu-run "C:\\ProgramData\\Nexon\\NGM\\NGM.exe" "ngm://launch/" "-mode:pluglaunch"
 }
 
 install() {
@@ -391,7 +391,7 @@ setup-desktop() {
     "Comment=Launch Nexon Plug using umu-launcher." \
     "NoDisplay=false" \
     "Path=$winepfx" \
-    "Exec=\"$HOME/.local/bin/nexon-plug\" run -p \"$PROTON_PATH\" \"$WINEPREFIX_PATH\"" \
+    "Exec='$HOME/.local/bin/nexon-plug' run -p '$PROTON_PATH' '$WINEPREFIX_PATH'" \
     "StartupNotify=true" \
     "StartupWMClass=nexonplug.exe" \
     "Terminal=false" >"$XDG_APPLICATIONS/proton-NexonPlug.desktop"

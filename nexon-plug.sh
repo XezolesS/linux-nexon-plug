@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-readonly VERSION="2026.12.06-4"
+readonly VERSION="2026.12.06-5"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
@@ -93,6 +93,10 @@ expand_path() {
   path="${path/#\~/$HOME}"
   path="${path/#\./$PWD}"
   printf "%s" "${path}"
+}
+
+get_upstream_version() {
+  curl -fsSL "https://raw.githubusercontent.com/XezolesS/linux-nexon-plug/main/nexon-plug.sh" | bash -s -- -v | cat
 }
 
 # Path discovery utilities
@@ -402,6 +406,11 @@ setup-desktop() {
 }
 
 update() {
+  if [[ "$VERSION" == "$UPSTREAM_VERSION" ]]; then
+    print_info "Already up to date."
+    exit 0
+  fi
+
   local srcpath tmpfile
   srcpath="$(expand_path "${BASH_SOURCE[0]}")"
 
@@ -422,7 +431,7 @@ update() {
       fi
 
       chmod +x "$srcpath"
-      print_success "The script is updated. \033[0;34m$VERSION\033[0m -> \033[0;33m$("$srcpath" -v)\033[0m."
+      print_success "The script is updated. \033[0;33m$VERSION\033[0m -> \033[0;32m$("$srcpath" -v)\033[0m."
     else
       rm -f -- "$tmpfile"
       print_error "Unknown error occured while updating the script."
@@ -431,6 +440,13 @@ update() {
 }
 
 # main
+UPSTREAM_VERSION="$(get_upstream_version)"
+if [[ "$VERSION" != "$UPSTREAM_VERSION" ]]; then
+  print_info "The script have a new update: \033[0;32m$UPSTREAM_VERSION\033[0m"
+  print_info "Current: \033[0;33m$VERSION\033[0m"
+  print_info "To update, please run '$SCRIPT_NAME update' manually."
+fi
+
 eval set -- "$(
   getopt \
     -o v,h \

@@ -403,23 +403,35 @@ setup-desktop() {
 }
 
 update() {
-  local srcpath
+  local srcpath oldver newver tmpfile
   srcpath="$(expand_path "${BASH_SOURCE[0]}")"
 
-  if [[ -d "$(basename "$srcpath")/.git" ]]; then
+  if [[ -d "$(dirname "$srcpath")/.git" ]]; then
     local prevpath="$PWD"
-    cd "$(basename "$srcpath")" && git pull && cd "$prevpath"
+    cd "$(dirname "$srcpath")" && git pull && cd "$prevpath"
   else
-    curl -fsSL "$SCRIPT_UPSTREAM_URL" >srcpath
-  fi
+    if ! tmpfile="$(mktemp)"; then
+      print_error "Cannot write a temporary file. Check your file permission."
+      return 1
+    fi
 
-  local oldver="$VERSION"
-  soruce "$srcpath"
-  local newver="$VERSION"
-  if [[ "$oldver" != "$newver" ]]; then
-    print_success "The script is updated. \033[0;34m$oldver\033[0m -> \033[0;33m$newver\033[0m."
-  else
-    print_error "Unknown error occured while updating the script."
+    if curl -fsSL "$SCRIPT_UPSTREAM_URL" -o "$tmpfile"; then
+      oldver="$VERSION"
+
+      if ! mv -- "$tmpfile" "$srcpath"; then
+        rm -f -- "$tmpfile"
+        print_error "Cannot write to the script. Check your file permission."
+        return 1
+      fi
+
+      source "$srcpath"
+      newver="$VERSION"
+
+      print_success "The script is updated. \033[0;34m$oldver\033[0m -> \033[0;33m$newver\033[0m."
+    else
+      rm -f -- "$tmpfile"
+      print_error "Unknown error occured while updating the script."
+    fi
   fi
 }
 

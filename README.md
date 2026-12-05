@@ -208,7 +208,7 @@ Type=Application
 
 스크립트를 업데이트합니다.
 
-#### `update` 상세
+##### `update` 상세
 
 1. 스크립트가 존재하는 디렉토리가 git 리포지토리인 경우 `git clone`을 실행합니다.
 
@@ -216,7 +216,8 @@ Type=Application
     > `setup-desktop`으로 생성된 `~/.local/bin/nexon-plug`를 업데이트할 때 유용합니다.
 
 > [!Warning]
-> `bb76fbcf0dff4c0f19f79d63507edf4255bd7542` 이전 버전은 아래 방법으로 업데이트를 진행해야합니다.
+> [`bb76fbc`](https://github.com/XezolesS/linux-nexon-plug/commit/bb76fbcf0dff4c0f19f79d63507edf4255bd7542)
+> 이전 버전은 아래 방법으로 업데이트를 진행해야합니다.
 >
 > ```bash
 > cd ./linux-nexon-plug     # linux-nexon-plug의 git 리포지토리

@@ -223,13 +223,12 @@ select_proton() {
 
 # commands
 run() {
-  OPTS=$(
+  eval set -- "$(
     getopt \
       -o p:,h \
       -l proton,help \
       -n "run" -- "$@"
-  )
-  eval set -- "$OPTS"
+  )"
 
   ARG_PROTON=""
 
@@ -431,6 +430,14 @@ update() {
   fi
 }
 
+# main
+eval set -- "$(
+  getopt \
+    -o v,h \
+    -l version,help \
+    -n "$SCRIPT_NAME" -- "$@"
+)"
+
 case "$1" in
 run)
   shift
@@ -449,8 +456,12 @@ update)
   update
   ;;
 -v | --version)
-  shift
   echo "$VERSION"
+  exit 0
+  ;;
+-h | --help)
+  echo "$HELP_MAIN"
+  exit 0
   ;;
 *)
   echo "$HELP_MAIN"

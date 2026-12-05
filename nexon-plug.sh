@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-readonly VERSION="2026.12.06-1"
+VERSION="2026.12.06-2"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 

@@ -96,6 +96,11 @@ expand_path() {
 }
 
 get_upstream_version() {
+  # prevent recursion
+  if [[ ! "$SCRIPT_NAME" =~ (^|/)nexon-plug(\.sh)?$ ]]; then
+    exit 0
+  fi
+
   curl -fsSL "https://raw.githubusercontent.com/XezolesS/linux-nexon-plug/main/nexon-plug.sh" | bash -s -- -v | cat
 }
 

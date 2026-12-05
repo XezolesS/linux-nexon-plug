@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-VERSION="2026.12.06-3"
+readonly VERSION="2026.12.06-4"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
@@ -403,7 +403,7 @@ setup-desktop() {
 }
 
 update() {
-  local srcpath oldver newver tmpfile
+  local srcpath tmpfile
   srcpath="$(expand_path "${BASH_SOURCE[0]}")"
 
   if [[ -d "$(dirname "$srcpath")/.git" ]]; then
@@ -423,8 +423,7 @@ update() {
       fi
 
       chmod +x "$srcpath"
-      oldver="$VERSION" && source "$srcpath" && newver="$VERSION"
-      print_success "The script is updated. \033[0;34m$oldver\033[0m -> \033[0;33m$newver\033[0m."
+      print_success "The script is updated. \033[0;34m$VERSION\033[0m -> \033[0;33m$("$srcpath" -v)\033[0m."
     else
       rm -f -- "$tmpfile"
       print_error "Unknown error occured while updating the script."
@@ -448,6 +447,10 @@ setup-desktop)
 update)
   shift
   update
+  ;;
+-v | --version)
+  shift
+  echo "$VERSION"
   ;;
 *)
   echo "$HELP_MAIN"

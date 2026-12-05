@@ -4,6 +4,8 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
+readonly VERSION="2026.12.06-1"
+
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
   COMMAND:
@@ -32,6 +34,8 @@ readonly HELP_SETUP_DESKTOP="Usage: .$SCRIPT_NAME setup-desktop PROTON PREFIX_PA
 
   PROTON                Proton version name, or a directory where 'proton' bin lives.
   PREFIX_PATH           Wine prefix path which has Nexon Plug installed."
+
+readonly SCRIPT_UPSTREAM_URL="https://raw.githubusercontent.com/XezolesS/linux-nexon-plug/main/nexon-plug.sh"
 
 readonly STEAM_ROOT_CANDIDATES=(
   "$HOME/.steam/steam"
@@ -398,6 +402,27 @@ setup-desktop() {
   print_info "Created desktop entries: $XDG_APPLICATIONS/proton-NexonPlug.desktop"
 }
 
+update() {
+  local srcpath
+  srcpath="$(expand_path "${BASH_SOURCE[0]}")"
+
+  if [[ -d "$(basename "$srcpath")/.git" ]]; then
+    local prevpath="$PWD"
+    cd "$(basename "$srcpath")" && git pull && cd "$prevpath"
+  else
+    curl -fsSL "$SCRIPT_UPSTREAM_URL" >srcpath
+  fi
+
+  local oldver="$VERSION"
+  soruce "$srcpath"
+  local newver="$VERSION"
+  if [[ "$oldver" != "$newver" ]]; then
+    print_success "The script is updated. \033[0;34m$oldver\033[0m -> \033[0;33m$newver\033[0m."
+  else
+    print_error "Unknown error occured while updating the script."
+  fi
+}
+
 case "$1" in
 run)
   shift
@@ -410,6 +435,10 @@ install)
 setup-desktop)
   shift
   setup-desktop "$@"
+  ;;
+update)
+  shift
+  update
   ;;
 *)
   echo "$HELP_MAIN"

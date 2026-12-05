@@ -113,25 +113,25 @@ COMMAND:
 
 1. 브라우저 로그인(OAuth) 문제를 해결하는 desktop 파일을 작성합니다.
 
-- `~/.local/share/applications/proton-protocol-ngm.desktop`
-- `~/.local/share/applications/proton-protocol-nexonplug.desktop`
+    - `~/.local/share/applications/proton-protocol-ngm.desktop`
+    - `~/.local/share/applications/proton-protocol-nexonplug.desktop`
 
 1. 다음 명령어로 `ngm://` 프로토콜과 `nexonplug://` 프로토콜의 기본 실행 파일을 변경합니다.
 
-```bash
-  update-desktop-database "$XDG_APPLICATIONS"
-  xdg-mime default proton-protocol-ngm.desktop x-scheme-handler/ngm
-  xdg-mime default proton-protocol-nexonplug.desktop x-scheme-handler/nexonplug
-```
+    ```bash
+      update-desktop-database "$XDG_APPLICATIONS"
+      xdg-mime default proton-protocol-ngm.desktop x-scheme-handler/ngm
+      xdg-mime default proton-protocol-nexonplug.desktop x-scheme-handler/nexonplug
+    ```
 
 1. `umu-run`으로 넥슨플러그를 실행합니다.
 
-```
-  env \
-    "WINEPREFIX=$winepfx" \
-    "PROTONPATH=$prtpath" \
-    umu-run "C:\\ProgramData\\Nexon\\NGM\\NGM.exe" "ngm://launch/" "-mode:pluglaunch" -SkipBuildPatchPrereq
-```
+    ```
+      env \
+        "WINEPREFIX=$winepfx" \
+        "PROTONPATH=$prtpath" \
+        umu-run "C:\\ProgramData\\Nexon\\NGM\\NGM.exe" "ngm://launch/" "-mode:pluglaunch" -SkipBuildPatchPrereq
+    ```
 
 ---
 
@@ -195,6 +195,34 @@ StartupWMClass=nexonplug.exe
 Terminal=false
 Type=Application
 ```
+
+---
+
+#### `update`
+
+```ansi.
+./nexon-plug update
+
+  스크립트를 업데이트.
+```
+
+스크립트를 업데이트합니다.
+
+#### `update` 상세
+
+1. 스크립트가 존재하는 디렉토리가 git 리포지토리인 경우 `git clone`을 실행합니다.
+
+2. 그 외의 경우엔 GitHub 리포지토리의 `main` 브랜치에서 스크립트를 읽어 덮어씁니다.
+    > `setup-desktop`으로 생성된 `~/.local/bin/nexon-plug`를 업데이트할 때 유용합니다.
+
+> [!Warning]
+> `bb76fbcf0dff4c0f19f79d63507edf4255bd7542` 이전 버전은 아래 방법으로 업데이트를 진행해야합니다.
+>
+> ```bash
+> cd ./linux-nexon-plug     # linux-nexon-plug의 git 리포지토리
+> git pull
+> cp ./nexon-plug.sh ~/.local/bin/nexon-plug
+> ```
 
 ---
 

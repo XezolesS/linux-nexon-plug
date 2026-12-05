@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-VERSION="2026.12.06-2"
+VERSION="2026.12.06-3"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
@@ -416,17 +416,14 @@ update() {
     fi
 
     if curl -fsSL "$SCRIPT_UPSTREAM_URL" -o "$tmpfile"; then
-      oldver="$VERSION"
-
       if ! mv -- "$tmpfile" "$srcpath"; then
         rm -f -- "$tmpfile"
         print_error "Cannot write to the script. Check your file permission."
         return 1
       fi
 
-      source "$srcpath"
-      newver="$VERSION"
-
+      chmod +x "$srcpath"
+      oldver="$VERSION" && source "$srcpath" && newver="$VERSION"
       print_success "The script is updated. \033[0;34m$oldver\033[0m -> \033[0;33m$newver\033[0m."
     else
       rm -f -- "$tmpfile"

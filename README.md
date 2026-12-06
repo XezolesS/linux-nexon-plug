@@ -164,12 +164,15 @@ COMMAND:
 #### `setup-desktop`
 
 ```ansi.
-./nexon-plug setup-desktop PROTON PREFIX_PATH
+./nexon-plug setup-desktop [OPTION] PREFIX_PATH
 
   데스크톱 엔트리를 추가.
 
-  PROTON                프로톤 버전 이름, 또는 proton 바이너리가 있는 디렉토리 경로.
   PREFIX_PATH           넥슨플러그가 설치된 wine prefix의 경로.
+
+  [OPTIONS]:
+    -p, --proton        Proton 버전 이름, 또는 proton 바이너리가 있는 디렉토리 경로.
+    -h, --help          이 메시지를 표시.
 ```
 
 Application launcher(`krunner`, `rofi`, `tofi`, `dmenu`, `anyrun` 등)에서 실행할 수 있도록

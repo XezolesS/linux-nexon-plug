@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-readonly VERSION="2026.12.06-7"
+readonly VERSION="2026.12.06-8"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
@@ -361,40 +361,69 @@ install() {
 }
 
 setup-desktop() {
-  init_app || return 1
+  eval set -- "$(
+    getopt \
+      -o p:,h \
+      -l proton,help \
+      -n "run" -- "$@"
+  )"
+
+  ARG_PROTON=""
+
+  while true; do
+    case "$1" in
+    -p | --proton)
+      ARG_PROTON="$2"
+      shift 2
+      ;;
+    -h | --help)
+      echo "$HELP_SETUP_DESKTOP"
+      return 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    esac
+  done
 
   if [[ -z "${1:-}" ]]; then
-    print_error "Proton is not given."
-    echo "$HELP_SETUP_DESKTOP"
-    return 1
-  else
-    select_proton "$1" || return 1
-  fi
-
-  if [[ -z "${2:-}" ]]; then
     print_error "Game prefix path is not given."
-    echo "$HELP_SETUP_DESKTOP"
     return 1
   else
-    if [[ ! -d "$2" ]]; then
+    if [[ ! -d "$1" ]]; then
       print_error "Game prefix path must be the directory."
       return 1
     fi
 
-    COMPAT_DATA_PATH="$(expand_path "$2")"
+    COMPAT_DATA_PATH="$(expand_path "$1")"
     WINEPREFIX_PATH="$COMPAT_DATA_PATH/pfx"
   fi
+
+  init_app || return 1
+  select_proton "$ARG_PROTON" || return 1
 
   # copy script to ~/.local/bin
   if [[ ! -d "$HOME/.local/bin" ]]; then
     mkdir "$HOME/.local/bin"
   fi
 
-  cp "$(expand_path "${BASH_SOURCE[0]}")" "$HOME/.local/bin/nexon-plug"
-  chmod +x "$HOME/.local/bin/nexon-plug"
-  print_info "Copied script at: $HOME/.local/bin/nexon-plug"
+  if [[ "$(dirname "${BASH_SOURCE[0]}")" != "$HOME/.local/bin" ]]; then
+    cp "$(expand_path "${BASH_SOURCE[0]}")" "$HOME/.local/bin/nexon-plug"
+    chmod +x "$HOME/.local/bin/nexon-plug"
+    print_info "Copied script at: $HOME/.local/bin/nexon-plug"
+  fi
 
   # write .desktop file
+  if [[ -f "$XDG_APPLICATIONS/proton-NexonPlug.desktop" ]]; then
+    printf "\033[0;33mproton-NexonPlug.desktop\033[0m already exists. Overwrite? [Y/n] "
+    read -r confirm
+    if [[ "${confirm,,}" == "n" ]]; then
+      print_info "Action canceled."
+      return 0
+    fi
+  fi
+
   printf "%s\n" \
     "[Desktop Entry]" \
     "Type=Application" \

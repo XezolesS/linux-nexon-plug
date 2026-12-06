@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-readonly VERSION="2026.12.06-8"
+readonly VERSION="2026.12.06-9"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
@@ -28,12 +28,15 @@ readonly HELP_INSTALL="Usage: .$SCRIPT_NAME install SETUP_EXE_PATH INSTALL_PATH
   SETUP_EXE_PATH        Path of the .exe installer.
   INSTALL_PATH          Path of the wine prefix where Nexon Plug to be installed.
                         It creates a new prefix if the path is not a wine prefix."
-readonly HELP_SETUP_DESKTOP="Usage: .$SCRIPT_NAME setup-desktop PROTON PREFIX_PATH
+readonly HELP_SETUP_DESKTOP="Usage: .$SCRIPT_NAME setup-desktop [OPTION] PREFIX_PATH
 
   Create a desktop entry.
 
-  PROTON                Proton version name, or a directory where 'proton' bin lives.
-  PREFIX_PATH           Wine prefix path which has Nexon Plug installed."
+  PREFIX_PATH           Wine prefix path which has Nexon Plug installed.
+
+  [OPTIONS]:
+    -p, --proton        Proton version name, or a directory where 'proton' bin lives.
+    -h, --help          Show this help."
 
 readonly SCRIPT_UPSTREAM_URL="https://raw.githubusercontent.com/XezolesS/linux-nexon-plug/main/nexon-plug.sh"
 
@@ -458,8 +461,8 @@ update() {
     fi
 
     if curl -fsSL "$SCRIPT_UPSTREAM_URL" -o "$tmpfile"; then
-      if ! mv -- "$tmpfile" "$srcpath"; then
-        rm -f -- "$tmpfile"
+      if ! mv "$tmpfile" "$srcpath"; then
+        rm -f "$tmpfile"
         print_error "Cannot write to the script. Check your file permission."
         return 1
       fi
@@ -467,7 +470,7 @@ update() {
       chmod +x "$srcpath"
       print_success "The script is updated. \033[0;33m$VERSION\033[0m -> \033[0;32m$("$srcpath" -v)\033[0m."
     else
-      rm -f -- "$tmpfile"
+      rm -f "$tmpfile"
       print_error "Unknown error occured while updating the script."
     fi
   fi

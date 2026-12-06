@@ -249,7 +249,7 @@ run() {
       ;;
     -h | --help)
       echo "$HELP_RUN"
-      exit 0
+      return 0
       ;;
     --)
       shift
@@ -260,24 +260,24 @@ run() {
 
   if ! which umu-run &>/dev/null; then
     print_error "'umu-launcher' is not installed! Please install it first."
-    exit 1
+    return 1
   fi
 
   if [[ -z "${1:-}" ]]; then
     print_error "Game prefix path is not given."
-    exit 1
+    return 1
   else
     if [[ ! -d "$1" ]]; then
       print_error "Game prefix path must be the directory."
-      exit 1
+      return 1
     fi
 
     COMPAT_DATA_PATH="$(expand_path "$1")"
     WINEPREFIX_PATH="$COMPAT_DATA_PATH/pfx"
   fi
 
-  init_app || exit 1
-  select_proton "$ARG_PROTON" || exit 1
+  init_app || return 1
+  select_proton "$ARG_PROTON" || return 1
 
   local stmroot="$STEAM_ROOT"
   local stmcmpt="$COMPAT_DATA_PATH"
@@ -320,13 +320,13 @@ install() {
     print_error "Please provide a Nexon Plug installer executable. (Install_NGM.exe)"
     print_info "You can download it from https://platform.nexon.com/NGM/Bin/Install_NGM.exe"
     echo "$HELP_INSTALL"
-    exit 1
+    return 1
   fi
 
   if [[ -z "${2:-}" ]]; then
     print_error "Please provide an installation path."
     echo "$HELP_INSTALL"
-    exit 1
+    return 1
   fi
 
   local p_exe
@@ -340,7 +340,7 @@ install() {
       read -r -p "Create a wine prefix at: '$p_install'? [Y/n] " confirm
       if [[ "${confirm,,}" == "n" ]]; then
         print_info "Installation canceled."
-        exit 0
+        return 0
       fi
 
       env "WINEPREFIX=$p_install" wine "wineboot"
@@ -356,29 +356,29 @@ install() {
     env "WINEPREFIX=$p_install" wine "$p_exe" "/install"
   else
     print_error "\033[0;36m$1\033[0m is not an executable."
-    exit 1
+    return 1
   fi
 }
 
 setup-desktop() {
-  init_app || exit 1
+  init_app || return 1
 
   if [[ -z "${1:-}" ]]; then
     print_error "Proton is not given."
     echo "$HELP_SETUP_DESKTOP"
-    exit 1
+    return 1
   else
-    select_proton "$1" || exit 1
+    select_proton "$1" || return 1
   fi
 
   if [[ -z "${2:-}" ]]; then
     print_error "Game prefix path is not given."
     echo "$HELP_SETUP_DESKTOP"
-    exit 1
+    return 1
   else
     if [[ ! -d "$2" ]]; then
       print_error "Game prefix path must be the directory."
-      exit 1
+      return 1
     fi
 
     COMPAT_DATA_PATH="$(expand_path "$2")"
@@ -413,7 +413,7 @@ setup-desktop() {
 update() {
   if [[ "$VERSION" == "$UPSTREAM_VERSION" ]]; then
     print_info "Already up to date."
-    exit 0
+    return 0
   fi
 
   local srcpath tmpfile
@@ -451,13 +451,6 @@ if [[ -n "$UPSTREAM_VERSION" ]] && [[ "$VERSION" != "$UPSTREAM_VERSION" ]]; then
   print_info "Current: \033[0;33m$VERSION\033[0m"
   print_info "To update, please run '$SCRIPT_NAME update' manually."
 fi
-
-eval set -- "$(
-  getopt \
-    -o v,h \
-    -l version,help \
-    -n "$SCRIPT_NAME" -- "$@"
-)"
 
 case "$1" in
 run)

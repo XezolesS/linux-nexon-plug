@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-readonly VERSION="2026.12.06-5"
+readonly VERSION="2026.12.06-6"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
@@ -98,7 +98,7 @@ expand_path() {
 get_upstream_version() {
   # prevent recursion
   if [[ ! "$SCRIPT_NAME" =~ (^|/)nexon-plug(\.sh)?$ ]]; then
-    exit 0
+    return 0
   fi
 
   curl -fsSL "https://raw.githubusercontent.com/XezolesS/linux-nexon-plug/main/nexon-plug.sh" | bash -s -- -v | cat
@@ -446,7 +446,7 @@ update() {
 
 # main
 UPSTREAM_VERSION="$(get_upstream_version)"
-if [[ "$VERSION" != "$UPSTREAM_VERSION" ]]; then
+if [[ -n "$UPSTREAM_VERSION" ]] && [[ "$VERSION" != "$UPSTREAM_VERSION" ]]; then
   print_info "The script have a new update: \033[0;32m$UPSTREAM_VERSION\033[0m"
   print_info "Current: \033[0;33m$VERSION\033[0m"
   print_info "To update, please run '$SCRIPT_NAME update' manually."

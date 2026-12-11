@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-readonly VERSION="2026.12.06-9"
+readonly VERSION="2026.12.11-0"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
@@ -315,7 +315,7 @@ run() {
   env \
     "WINEPREFIX=$winepfx" \
     "PROTONPATH=$prtpath" \
-    umu-run "C:\\ProgramData\\Nexon\\NGM\\NGM.exe" "ngm://launch/" "-mode:pluglaunch"
+    umu-run "C:\\Nexon\\NexonPlug\\NexonPlug.exe"
 }
 
 install() {

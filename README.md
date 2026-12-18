@@ -26,6 +26,7 @@ Linux 환경에서 넥슨플러그 실행에 편의를 주는 Bash 스크립트�
 - `wine`
 - [`umu-launcher`](https://github.com/Open-Wine-Components/umu-launcher)
 - `steam`
+- [MAKO](https://github.com/eugeniosegala/MAKO), `run -m` 사용시
 
 ## 주의사항
 
@@ -94,6 +95,7 @@ COMMAND:
 
   [OPTIONS]:
     -p, --proton        Proton 버전 이름, 또는 proton 바이너리가 있는 디렉토리 경로.
+    -m, --mako          MAKO Renderer를 사용하여 실행합니다.
     -h, --help          이 메시지를 표시.
 ```
 
@@ -108,6 +110,13 @@ COMMAND:
 >
 > 위 명령어는 [MangoHud](https://github.com/flightlessmango/MangoHud)를 활성화하여
 > Proton-GE Latest로 넥슨플러그를 실행하는 명령어입니다.
+
+> [!Note]
+> MAKO Renderer 실행시 `MAKO_PROFILE` 환경변수를 설정해주어야 합니다.
+>
+> ```bash
+> MAKO_PROFILE="PROFILE_NAME" ./nexon-plug.sh -m ...
+> ```
 
 ##### `run` 상세
 

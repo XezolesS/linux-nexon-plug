@@ -20,6 +20,7 @@ readonly HELP_RUN="Usage: ./$SCRIPT_NAME run [OPTION] PREFIX_PATH
 
   [OPTIONS]:
     -p, --proton        Proton version name, or a directory where 'proton' bin lives.
+    -m, --mako          Launch with MAKO Renderer.
     -h, --help          Show this help."
 readonly HELP_INSTALL="Usage: .$SCRIPT_NAME install SETUP_EXE_PATH INSTALL_PATH
 

@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-readonly VERSION="2026.12.11-0"
+readonly VERSION="2026.12.19-0"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
@@ -288,25 +288,37 @@ run() {
   local prtpath="$PROTON_PATH"
 
   # Add .desktop file for a protocol handler
+  local exec="Exec=env 'STEAM_COMPAT_CLIENT_INSTALL_PATH=$stmroot' 'STEAM_COMPAT_DATA_PATH=$stmcmpt' 'WINEPREFIX=$winepfx' '$prtpath/proton' run %u"
+
   # ngm://
-  printf "%s\n" \
-    "[Desktop Entry]" \
-    "Type=Application" \
-    "Name=Nexon Game Manager" \
-    "MimeType=x-scheme-handler/ngm;" \
-    "Exec=env 'STEAM_COMPAT_CLIENT_INSTALL_PATH=$stmroot' 'STEAM_COMPAT_DATA_PATH=$stmcmpt' 'WINEPREFIX=$winepfx' '$prtpath/proton' run %u" \
-    "NoDisplay=true" \
-    "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-ngm.desktop"
+  if [[ ! -f "$XDG_APPLICATIONS/proton-protocol-ngm.desktop" ]] ||
+    ! grep -q "$exec" "$XDG_APPLICATIONS/proton-protocol-ngm.desktop"; then
+    printf "%s\n" \
+      "[Desktop Entry]" \
+      "Type=Application" \
+      "Name=Nexon Game Manager" \
+      "MimeType=x-scheme-handler/ngm;" \
+      "$exec" \
+      "NoDisplay=true" \
+      "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-ngm.desktop"
+
+    print_info "Write a new \033[0;36mproton-protocol-ngm.desktop\033[0m."
+  fi
 
   # nexonplug://
-  printf "%s\n" \
-    "[Desktop Entry]" \
-    "Type=Application" \
-    "Name=NexonPlug" \
-    "MimeType=x-scheme-handler/nexonplug;" \
-    "Exec=env 'STEAM_COMPAT_CLIENT_INSTALL_PATH=$stmroot' 'STEAM_COMPAT_DATA_PATH=$stmcmpt' 'WINEPREFIX=$winepfx' '$prtpath/proton' run %u" \
-    "NoDisplay=true" \
-    "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-nexonplug.desktop"
+  if [[ ! -f "$XDG_APPLICATIONS/proton-protocol-nexonplug.desktop" ]] ||
+    ! grep -q "$exec" "$XDG_APPLICATIONS/proton-protocol-nexonplug.desktop"; then
+    printf "%s\n" \
+      "[Desktop Entry]" \
+      "Type=Application" \
+      "Name=Nexon Game Manager" \
+      "MimeType=x-scheme-handler/ngm;" \
+      "$exec" \
+      "NoDisplay=true" \
+      "StartupNotify=true" >"$XDG_APPLICATIONS/proton-protocol-nexonplug.desktop"
+
+    print_info "Write a new \033[0;36mproton-protocol-nexonplug.desktop\033[0m."
+  fi
 
   update-desktop-database "$XDG_APPLICATIONS"
   xdg-mime default proton-protocol-ngm.desktop x-scheme-handler/ngm

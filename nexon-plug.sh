@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_NAME="$(basename "$0")"
 
-readonly VERSION="2026.12.19-0"
+readonly VERSION="2026.12.19-1"
 
 readonly HELP_MAIN="Usage: ./$SCRIPT_NAME COMMAND
 
@@ -237,18 +237,26 @@ select_proton() {
 run() {
   eval set -- "$(
     getopt \
-      -o p:,h \
-      -l proton,help \
+      -o p:,m,h \
+      -l proton,mako,help \
       -n "run" -- "$@"
   )"
 
   ARG_PROTON=""
+  MAKO=0
+
+  local launcher=()
 
   while true; do
     case "$1" in
     -p | --proton)
       ARG_PROTON="$2"
       shift 2
+      ;;
+    -m | --mako)
+      MAKO=1
+      launcher=(mako-launch)
+      shift 1
       ;;
     -h | --help)
       echo "$HELP_RUN"
@@ -262,7 +270,12 @@ run() {
   done
 
   if ! which umu-run &>/dev/null; then
-    print_error "'umu-launcher' is not installed! Please install it first."
+    print_error "\033[0;36mumu-launcher\033]m is not installed! Please install it first."
+    return 1
+  fi
+
+  if ((MAKO == 1)) && ! which mako-launch &>/dev/null; then
+    print_error "\033[0;36mMAKO Renderer\033[0m is not installed! Please install it first."
     return 1
   fi
 
@@ -327,6 +340,7 @@ run() {
   env \
     "WINEPREFIX=$winepfx" \
     "PROTONPATH=$prtpath" \
+    "${launcher[@]}" \
     umu-run "C:\\Nexon\\NexonPlug\\NexonPlug.exe"
 }
 
